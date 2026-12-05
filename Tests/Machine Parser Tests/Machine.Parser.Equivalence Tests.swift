@@ -1,5 +1,5 @@
 import Cardinal
-import Collection_Parser_Test_Support
+import Parser_Collection_Test_Support
 import Machine
 import Machine_Parser
 import Parser_Test_Support

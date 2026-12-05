@@ -1,5 +1,5 @@
 public import Checkpoint
-public import Collection_Parser_Test_Support
+public import Parser_Collection_Test_Support
 public import Cursor
 import Index
 public import Iterator
@@ -75,7 +75,7 @@ extension Input {
     }
 }
 
-extension CollectionParserTest.Input: @retroactive Iterator.`Protocol`, @retroactive Restorable, @retroactive Cursor.`Protocol` {
+extension CollectionParserTest.Input: @retroactive Iterator.`Protocol`, @retroactive Checkpoint.`Protocol`, @retroactive Cursor.`Protocol` {
     public typealias Failure = Never
 
     public var checkpoint: Ordinal { startIndex.underlying }

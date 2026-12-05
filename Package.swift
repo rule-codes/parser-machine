@@ -60,7 +60,7 @@ let package = Package(
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Iterator", package: "iterator"),
                 .product(name: "Cursor", package: "cursor"),
-                .product(name: "Collection Parser Test Support", package: "parser"),
+                .product(name: "Parser Collection Test Support", package: "parser"),
                 .product(name: "Parser Test Support", package: "parser"),
             ]
         ),

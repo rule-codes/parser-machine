@@ -84,7 +84,7 @@ extension Machine.Parser.Prepared: Parser::Parsing where Input: ~Copyable {
             frameCapacity = .zero
         }
         var frames = Stack<Machine.Parser.Frame<Input, Failure, Never>>(minimumCapacity: frameCapacity)
-        var arena = Machine.Value<Machine.Capture.Mode.Unchecked>.Arena(capacity: depthEstimate * 2)
+        var arena = Machine.Value<Machine.Capture.Mode.Unchecked>.Arena.init(capacity: Cardinal(UInt(clamping: depthEstimate * 2)))
 
         var depth = 0
         var pending: Machine.Value<Machine.Capture.Mode.Unchecked>.Handle? = nil
