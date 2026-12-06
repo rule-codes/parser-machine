@@ -3,7 +3,7 @@ import Checkpoint
 public import Cursor
 import Graph
 import Iterator
-public import Machine
+import Machine
 internal import Stack
 import Tagged
 

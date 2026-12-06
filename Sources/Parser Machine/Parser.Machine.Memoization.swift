@@ -1,5 +1,5 @@
 package import Cardinal
-package import Machine
+import Machine
 package import Ordinal
 
 extension Parser.Machine {
