@@ -1,8 +1,6 @@
 import Cardinal
-import Parser_Collection_Test_Support
 import Machine
-import Machine_Parser
-import Parser_Test_Support
+import Parser_Machine
 import Testing
 
 private struct OpenParen: Parsing, Sendable {
@@ -13,7 +11,7 @@ extension OpenParen {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: "(") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -25,7 +23,7 @@ extension CloseParen {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: ")") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -50,19 +48,19 @@ private enum TestError: Swift::Error, Sendable {
 }
 
 @Suite
-struct `Machine.Parser.Incremental Tests` {
+struct `Parser.Machine.Incremental Tests` {
     @Suite struct Unit {}
     @Suite struct `Edge Case` {}
     @Suite struct Integration {}
     @Suite(.serialized) struct Performance {}
 }
 
-extension `Machine.Parser.Incremental Tests`.Unit {
+extension `Parser.Machine.Incremental Tests`.Unit {
     @Test
     func `incremental context parses correctly`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -73,9 +71,9 @@ extension `Machine.Parser.Incremental Tests`.Unit {
 
     @Test
     func `memoization table populates during parsing`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -88,9 +86,9 @@ extension `Machine.Parser.Incremental Tests`.Unit {
 
     @Test
     func `clear removes all cached entries`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -104,9 +102,9 @@ extension `Machine.Parser.Incremental Tests`.Unit {
 
     @Test
     func `re-parsing produces same result`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -121,14 +119,14 @@ extension `Machine.Parser.Incremental Tests`.Unit {
     }
 }
 
-extension `Machine.Parser.Incremental Tests`.`Edge Case` {
+extension `Parser.Machine.Incremental Tests`.`Edge Case` {
     @Test
     func `invalidate from position clears entries at or after`() throws {
-        let parser: Machine.Parser.Prepared<Input, (UInt8, UInt8), Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let first = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
-                let second = Machine.Parser.leaf(Fixture.Match(expected: 66), in: &builder)
-                return Machine.Parser.sequence(first, second, combine: { ($0, $1) }, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, (UInt8, UInt8), Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let first = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
+                let second = Parser.Machine.leaf(Fixture.Match(expected: 66), in: &builder)
+                return Parser.Machine.sequence(first, second, combine: { ($0, $1) }, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -144,13 +142,13 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `invalidate with edit descriptor removes affected entries`() throws {
-        let parser: Machine.Parser.Prepared<Input, (UInt8, UInt8, UInt8), Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let a = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
-                let b = Machine.Parser.leaf(Fixture.Match(expected: 66), in: &builder)
-                let c = Machine.Parser.leaf(Fixture.Match(expected: 67), in: &builder)
-                let ab = Machine.Parser.sequence(a, b, combine: { ($0, $1) }, in: &builder)
-                return Machine.Parser.sequence(ab, c, combine: { ($0.0, $0.1, $1) }, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, (UInt8, UInt8, UInt8), Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let a = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
+                let b = Parser.Machine.leaf(Fixture.Match(expected: 66), in: &builder)
+                let c = Parser.Machine.leaf(Fixture.Match(expected: 67), in: &builder)
+                let ab = Parser.Machine.sequence(a, b, combine: { ($0, $1) }, in: &builder)
+                return Parser.Machine.sequence(ab, c, combine: { ($0.0, $0.1, $1) }, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -165,9 +163,9 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `re-parsing previously-failed input throws the same typed failure`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -185,10 +183,10 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `invalidate from position drops success entries whose span crosses the cutoff`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -206,10 +204,10 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `re-parse after insert edit matches a fresh parse of the edited content`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -228,10 +226,10 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `re-parse after delete edit matches a fresh parse of the edited content`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -250,10 +248,10 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `re-parse after replace edit matches a fresh parse of the edited content`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -272,10 +270,10 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
 
     @Test
     func `many under memoization terminates when child succeeds without consuming input`() throws {
-        let parser: Machine.Parser.Prepared<Input, [Int], Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let p = Machine.Parser.pure(7, in: &builder)
-                return Machine.Parser.many(p, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [Int], Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let p = Parser.Machine.pure(7, in: &builder)
+                return Parser.Machine.many(p, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -285,15 +283,15 @@ extension `Machine.Parser.Incremental Tests`.`Edge Case` {
     }
 }
 
-extension `Machine.Parser.Incremental Tests`.Integration {
+extension `Parser.Machine.Incremental Tests`.Integration {
     @Test
     func `choice with memoization caches failed alternatives`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let a = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
-                let b = Machine.Parser.leaf(Fixture.Match(expected: 66), in: &builder)
-                let c = Machine.Parser.leaf(Fixture.Match(expected: 67), in: &builder)
-                return Machine.Parser.choice(a, b, c, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let a = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
+                let b = Parser.Machine.leaf(Fixture.Match(expected: 66), in: &builder)
+                let c = Parser.Machine.leaf(Fixture.Match(expected: 67), in: &builder)
+                return Parser.Machine.choice(a, b, c, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -307,35 +305,35 @@ extension `Machine.Parser.Incremental Tests`.Integration {
 
     @Test
     func `recursive grammar with memoization`() throws {
-        let parser: Machine.Parser.Prepared<Input, Int, TestError> =
-            Machine.Parser.recursive { builder, selfRef in
-                let empty = Machine.Parser.pure(0, in: &builder)
-                let open = Machine.Parser.leaf(
+        let parser: Parser.Machine.Prepared<Input, Int, TestError> =
+            Parser.Machine.recursive { builder, selfRef in
+                let empty = Parser.Machine.pure(0, in: &builder)
+                let open = Parser.Machine.leaf(
                     OpenParen(),
                     mapError: { _ in TestError.openParen },
                     in: &builder
                 )
-                let close = Machine.Parser.leaf(
+                let close = Parser.Machine.leaf(
                     CloseParen(),
                     mapError: { _ in TestError.closeParen },
                     in: &builder
                 )
                 let inner = selfRef.expression(in: &builder)
 
-                let recursive = Machine.Parser.sequence(
+                let recursive = Parser.Machine.sequence(
                     open,
                     inner,
                     combine: { (_: Void, depth: Int) in depth },
                     in: &builder
                 )
-                let withClose = Machine.Parser.sequence(
+                let withClose = Parser.Machine.sequence(
                     recursive,
                     close,
                     combine: { (depth: Int, _: Void) in depth + 1 },
                     in: &builder
                 )
 
-                return Machine.Parser.choice(withClose, empty, in: &builder)
+                return Parser.Machine.choice(withClose, empty, in: &builder)
             }
             .limited(depth: 100) { TestError.depthExceeded(limit: $0) }
 
@@ -350,9 +348,9 @@ extension `Machine.Parser.Incremental Tests`.Integration {
 
     @Test
     func `fails then edit invalidates cached failure then re-parse succeeds`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -370,9 +368,9 @@ extension `Machine.Parser.Incremental Tests`.Integration {
 
     @Test
     func `failure that read across an edit is not replayed after invalidate`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Keyword.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Keyword(bytes: [65, 66, 67]), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Keyword.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Keyword(bytes: [65, 66, 67]), in: &builder)
             }
 
         var ctx = parser.incremental
@@ -390,11 +388,11 @@ extension `Machine.Parser.Incremental Tests`.Integration {
 
     @Test
     func `failed alternative that read across an edit is retried after invalidate`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Keyword.Error> =
-            Machine.Parser.build { builder in
-                let long = Machine.Parser.leaf(Keyword(bytes: [65, 66, 67]), in: &builder)
-                let short = Machine.Parser.leaf(Keyword(bytes: [65]), in: &builder)
-                return Machine.Parser.choice(long, short, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Keyword.Error> =
+            Parser.Machine.build { builder in
+                let long = Parser.Machine.leaf(Keyword(bytes: [65, 66, 67]), in: &builder)
+                let short = Parser.Machine.leaf(Keyword(bytes: [65]), in: &builder)
+                return Parser.Machine.choice(long, short, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -409,10 +407,10 @@ extension `Machine.Parser.Incremental Tests`.Integration {
 
     @Test
     func `success that stopped at an edit is not replayed after invalidate`() throws {
-        let parser: Machine.Parser.Prepared<Input, [UInt8], Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+        let parser: Parser.Machine.Prepared<Input, [UInt8], Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var ctx = parser.incremental
@@ -428,16 +426,16 @@ extension `Machine.Parser.Incremental Tests`.Integration {
     @Test
     func `depth-exceeded failure is never cached`() throws {
 
-        var refNodeID: Machine.Parser.Node<Input, TestError>.ID!
-        let parser: Machine.Parser.Prepared<Input, Int, TestError> =
-            Machine.Parser.recursive { builder, selfRef in
-                let empty = Machine.Parser.pure(0, in: &builder)
-                let open = Machine.Parser.leaf(
+        var refNodeID: Parser.Machine.Node<Input, TestError>.ID!
+        let parser: Parser.Machine.Prepared<Input, Int, TestError> =
+            Parser.Machine.recursive { builder, selfRef in
+                let empty = Parser.Machine.pure(0, in: &builder)
+                let open = Parser.Machine.leaf(
                     OpenParen(),
                     mapError: { _ in TestError.openParen },
                     in: &builder
                 )
-                let close = Machine.Parser.leaf(
+                let close = Parser.Machine.leaf(
                     CloseParen(),
                     mapError: { _ in TestError.closeParen },
                     in: &builder
@@ -445,20 +443,20 @@ extension `Machine.Parser.Incremental Tests`.Integration {
                 let inner = selfRef.expression(in: &builder)
                 refNodeID = inner.node
 
-                let recursive = Machine.Parser.sequence(
+                let recursive = Parser.Machine.sequence(
                     open,
                     inner,
                     combine: { (_: Void, depth: Int) in depth },
                     in: &builder
                 )
-                let withClose = Machine.Parser.sequence(
+                let withClose = Parser.Machine.sequence(
                     recursive,
                     close,
                     combine: { (depth: Int, _: Void) in depth + 1 },
                     in: &builder
                 )
 
-                return Machine.Parser.choice(withClose, empty, in: &builder)
+                return Parser.Machine.choice(withClose, empty, in: &builder)
             }
             .limited(depth: 1) { TestError.depthExceeded(limit: $0) }
 

@@ -1,6 +1,6 @@
-public import Machine
+public import Parser
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     /// A change to the input: the text in `replaced` was replaced by text that now ends at `end`.
     public struct Edit<Checkpoint: Comparable> {
@@ -17,9 +17,9 @@ extension Machine.Parser {
     }
 }
 
-extension Machine.Parser.Edit: Sendable where Checkpoint: Sendable {}
+extension Parser.Machine.Edit: Sendable where Checkpoint: Sendable {}
 
-extension Machine.Parser.Edit {
+extension Parser.Machine.Edit {
 
     /// Where the edit begins, in the input before and after it.
     @inlinable
@@ -33,7 +33,7 @@ extension Machine.Parser.Edit {
     }
 }
 
-extension Machine.Parser.Edit where Checkpoint: Numeric {
+extension Parser.Machine.Edit where Checkpoint: Numeric {
 
     @inlinable
     public static func insert(at position: Checkpoint, length: Checkpoint) -> Self {

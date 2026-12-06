@@ -1,22 +1,22 @@
 import Machine
 
-extension Machine.Parser.Compiled where P: ~Copyable {
+extension Parser.Machine.Compiled where P: ~Copyable {
 
     /// The source parser until its first use, the program it compiled to after.
     enum State: ~Copyable {
         case source(P)
-        case prepared(Machine.Parser.Prepared<P.Input, P.Output, P.Failure>)
+        case prepared(Parser.Machine.Prepared<P.Input, P.Output, P.Failure>)
     }
 }
 
-extension Machine.Parser.Compiled.State where P: ~Copyable {
+extension Parser.Machine.Compiled.State where P: ~Copyable {
 
     mutating func resolve(
-        using witness: Machine.Parser.Witness<P>
-    ) -> Machine.Parser.Prepared<P.Input, P.Output, P.Failure> {
+        using witness: Parser.Machine.Witness<P>
+    ) -> Parser.Machine.Prepared<P.Input, P.Output, P.Failure> {
         switch consume self {
         case .source(let source):
-            let prepared = Machine.Parser.Prepared(source: source, witness: witness)
+            let prepared = Parser.Machine.Prepared(source: source, witness: witness)
             self = .prepared(prepared)
             return prepared
 

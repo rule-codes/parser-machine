@@ -3,7 +3,7 @@ public import Cursor
 import Iterator
 public import Machine
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     public struct Reference<
         Input: Cursor.`Protocol` & ~Copyable,
@@ -18,12 +18,12 @@ extension Machine.Parser {
     }
 }
 
-extension Machine.Parser.Reference {
+extension Parser.Machine.Reference {
 
     public func expression(
-        in builder: inout Machine.Parser.Builder<Input, Failure>
-    ) -> Machine.Parser.Expression<Input, Failure, Output> {
-        let node = Machine.Parser.Node<Input, Failure>.ref(self.node)
-        return Machine.Parser.Expression(node: builder.allocate(node))
+        in builder: inout Parser.Machine.Builder<Input, Failure>
+    ) -> Parser.Machine.Expression<Input, Failure, Output> {
+        let node = Parser.Machine.Node<Input, Failure>.ref(self.node)
+        return Parser.Machine.Expression(node: builder.allocate(node))
     }
 }

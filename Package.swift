@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "machine-parser",
+    name: "parser-machine",
     platforms: [
         .macOS(.v27),
         .iOS(.v27),
@@ -13,14 +13,13 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "Machine Parser",
-            targets: ["Machine Parser"]
+            name: "Parser Machine",
+            targets: ["Parser Machine"]
         )
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
-        .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(url: "https://github.com/rule-codes/graph", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/parser",
@@ -36,7 +35,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "Machine Parser",
+            name: "Parser Machine",
             dependencies: [
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
@@ -51,17 +50,14 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Machine Parser Tests",
+            name: "Parser Machine Tests",
             dependencies: [
-                .target(name: "Machine Parser"),
+                .target(name: "Parser Machine"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Index", package: "index"),
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Iterator", package: "iterator"),
                 .product(name: "Cursor", package: "cursor"),
-                .product(name: "Parser Collection Test Support", package: "parser"),
-                .product(name: "Parser Test Support", package: "parser"),
             ]
         ),
     ],

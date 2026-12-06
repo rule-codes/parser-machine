@@ -1,10 +1,9 @@
 import Checkpoint
 public import Cursor
 import Iterator
-public import Machine
 public import Parser
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     /// A `Parsing` value compiled into the machine on its first use; every copy shares the program.
     public struct Compiled<
@@ -22,14 +21,14 @@ extension Machine.Parser {
     }
 }
 
-extension Machine.Parser.Compiled where P: ~Copyable {
+extension Parser.Machine.Compiled where P: ~Copyable {
 
-    public borrowing func prepared() -> Machine.Parser.Prepared<P.Input, P.Output, P.Failure> {
+    public borrowing func prepared() -> Parser.Machine.Prepared<P.Input, P.Output, P.Failure> {
         cache.prepared()
     }
 }
 
-extension Machine.Parser.Compiled: Parser::Parsing where P: ~Copyable {
+extension Parser.Machine.Compiled: Parser::Parsing where P: ~Copyable {
 
     public typealias Input = P.Input
 

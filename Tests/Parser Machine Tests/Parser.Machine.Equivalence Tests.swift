@@ -1,11 +1,9 @@
 import Cardinal
-import Parser_Collection_Test_Support
 import Machine
-import Machine_Parser
-import Parser_Test_Support
+import Parser_Machine
 import Testing
 
-extension `Machine.Parser Tests` {
+extension `Parser.Machine Tests` {
     /// The machine gives what the source parser gives: `Unit` runs both directly, `Edge Case` nests deeper than the
     /// native stack would allow, `Integration` reuses a compiled program.
     @Suite struct Equivalence {
@@ -15,15 +13,15 @@ extension `Machine.Parser Tests` {
     }
 }
 
-extension `Machine.Parser Tests`.Equivalence.Unit {
+extension `Parser.Machine Tests`.Equivalence.Unit {
     @Test
     func `leaf - single byte parse`() throws {
 
         let direct = Fixture.Byte()
 
-        let machine: Machine.Parser.Prepared<Input, UInt8, Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Byte(), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, UInt8, Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Byte(), in: &builder)
             }
 
         var input1 = makeInput([65, 66])
@@ -41,9 +39,9 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
         let direct = Fixture.Byte()
 
-        let machine: Machine.Parser.Prepared<Input, Int, Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, Int, Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
                 return byte.map({ Int($0) * 2 }, in: &builder)
             }
 
@@ -59,11 +57,11 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `sequence - two sequential bytes`() throws {
-        let machine: Machine.Parser.Prepared<Input, (UInt8, UInt8), Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                let first = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                let second = Machine.Parser.leaf(Fixture.Byte(), in: &builder)
-                return Machine.Parser.sequence(first, second, combine: { ($0, $1) }, in: &builder)
+        let machine: Parser.Machine.Prepared<Input, (UInt8, UInt8), Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                let first = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                let second = Parser.Machine.leaf(Fixture.Byte(), in: &builder)
+                return Parser.Machine.sequence(first, second, combine: { ($0, $1) }, in: &builder)
             }
 
         var input1 = makeInput([1, 2, 3])
@@ -81,13 +79,13 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `choice - first match`() throws {
-        let machine: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let a = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let a = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                let b = Machine.Parser.leaf(Fixture.Match(expected: 66), in: &builder)
+                let b = Parser.Machine.leaf(Fixture.Match(expected: 66), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.choice(a, b, in: &builder)
+                return Parser.Machine.choice(a, b, in: &builder)
             }
 
         var input = makeInput([65, 99])
@@ -99,13 +97,13 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `choice - second match`() throws {
-        let machine: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let a = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let a = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                let b = Machine.Parser.leaf(Fixture.Match(expected: 66), in: &builder)
+                let b = Parser.Machine.leaf(Fixture.Match(expected: 66), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.choice(a, b, in: &builder)
+                return Parser.Machine.choice(a, b, in: &builder)
             }
 
         var input = makeInput([66, 99])
@@ -117,13 +115,13 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `choice - all fail`() {
-        let machine: Machine.Parser.Prepared<Input, UInt8, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let a = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, UInt8, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let a = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                let b = Machine.Parser.leaf(Fixture.Match(expected: 66), in: &builder)
+                let b = Parser.Machine.leaf(Fixture.Match(expected: 66), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.choice(a, b, in: &builder)
+                return Parser.Machine.choice(a, b, in: &builder)
             }
 
         var input = makeInput([99])
@@ -134,11 +132,11 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `many - zero matches`() throws {
-        let machine: Machine.Parser.Prepared<Input, [UInt8], Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, [UInt8], Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var input = makeInput([66, 67])
@@ -150,11 +148,11 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `many - multiple matches`() throws {
-        let machine: Machine.Parser.Prepared<Input, [UInt8], Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, [UInt8], Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.many(byte, in: &builder)
+                return Parser.Machine.many(byte, in: &builder)
             }
 
         var input = makeInput([65, 65, 65, 66])
@@ -166,11 +164,11 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `optional - present`() throws {
-        let machine: Machine.Parser.Prepared<Input, UInt8?, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, UInt8?, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.optional(byte, in: &builder)
+                return Parser.Machine.optional(byte, in: &builder)
             }
 
         var input = makeInput([65, 66])
@@ -182,11 +180,11 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
 
     @Test
     func `optional - absent restores input`() throws {
-        let machine: Machine.Parser.Prepared<Input, UInt8?, Fixture.Match.Error> =
-            Machine.Parser.build { builder in
-                let byte = Machine.Parser.leaf(Fixture.Match(expected: 65), in: &builder)
+        let machine: Parser.Machine.Prepared<Input, UInt8?, Fixture.Match.Error> =
+            Parser.Machine.build { builder in
+                let byte = Parser.Machine.leaf(Fixture.Match(expected: 65), in: &builder)
                     .map({ $0 }, in: &builder)
-                return Machine.Parser.optional(byte, in: &builder)
+                return Parser.Machine.optional(byte, in: &builder)
             }
 
         var input = makeInput([66, 67])
@@ -234,7 +232,7 @@ extension `Machine.Parser Tests`.Equivalence.Unit {
     }
 }
 
-extension `Machine.Parser Tests`.Equivalence.`Edge Case` {
+extension `Parser.Machine Tests`.Equivalence.`Edge Case` {
     @Test
     func `recursive parser at depth 1000 without stack overflow`() throws {
         let machine = balancedParenParser(maxDepth: 2000)
@@ -251,10 +249,10 @@ extension `Machine.Parser Tests`.Equivalence.`Edge Case` {
     }
 }
 
-extension `Machine.Parser Tests`.Equivalence.Integration {
+extension `Parser.Machine Tests`.Equivalence.Integration {
     @Test
     func `compiled parses same program twice with identical results`() throws {
-        let compiled = Machine.Parser.Compiled(source: Fixture.Byte(), witness: .leaf)
+        let compiled = Parser.Machine.Compiled(source: Fixture.Byte(), witness: .leaf)
 
         var input1 = makeInput([42])
         let result1 = try compiled.parse(&input1)
@@ -267,7 +265,7 @@ extension `Machine.Parser Tests`.Equivalence.Integration {
 
     @Test
     func `prepared from compiled yields same result`() throws {
-        let compiled = Machine.Parser.Compiled(source: Fixture.Byte(), witness: .leaf)
+        let compiled = Parser.Machine.Compiled(source: Fixture.Byte(), witness: .leaf)
         let prepared = compiled.prepared()
 
         var input1 = makeInput([99])
@@ -289,7 +287,7 @@ extension OpenParen {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: "(") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -302,7 +300,7 @@ extension CloseParen {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: ")") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -314,35 +312,35 @@ private enum ParenError: Swift::Error, Sendable {
 
 private func balancedParenParser(
     maxDepth: Cardinal
-) -> Machine.Parser.Prepared<Input, Int, ParenError> {
-    Machine.Parser.recursive { builder, selfRef in
-        let empty = Machine.Parser.pure(0, in: &builder)
-        let open = Machine.Parser.leaf(
+) -> Parser.Machine.Prepared<Input, Int, ParenError> {
+    Parser.Machine.recursive { builder, selfRef in
+        let empty = Parser.Machine.pure(0, in: &builder)
+        let open = Parser.Machine.leaf(
             OpenParen(),
             mapError: { _ in ParenError.openParen },
             in: &builder
         )
-        let close = Machine.Parser.leaf(
+        let close = Parser.Machine.leaf(
             CloseParen(),
             mapError: { _ in ParenError.closeParen },
             in: &builder
         )
         let inner = selfRef.expression(in: &builder)
 
-        let recursive = Machine.Parser.sequence(
+        let recursive = Parser.Machine.sequence(
             open,
             inner,
             combine: { (_: Void, depth: Int) in depth },
             in: &builder
         )
-        let withClose = Machine.Parser.sequence(
+        let withClose = Parser.Machine.sequence(
             recursive,
             close,
             combine: { (depth: Int, _: Void) in depth + 1 },
             in: &builder
         )
 
-        return Machine.Parser.choice(withClose, empty, in: &builder)
+        return Parser.Machine.choice(withClose, empty, in: &builder)
     }
     .limited(depth: maxDepth) { ParenError.depthExceeded(limit: $0) }
 }

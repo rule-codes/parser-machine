@@ -1,8 +1,6 @@
 import Cardinal
-import Parser_Collection_Test_Support
 import Machine
-import Machine_Parser
-import Parser_Test_Support
+import Parser_Machine
 import Testing
 
 private struct OpenParen: Parsing, Sendable {
@@ -14,7 +12,7 @@ extension OpenParen {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: "(") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -27,7 +25,7 @@ extension CloseParen {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: ")") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -39,35 +37,35 @@ private enum ParenError: Swift::Error, Sendable {
 
 private func balancedParenParser(
     maxDepth: Cardinal
-) -> Machine.Parser.Prepared<Input, Int, ParenError> {
-    Machine.Parser.recursive { builder, selfRef in
-        let empty = Machine.Parser.pure(0, in: &builder)
-        let open = Machine.Parser.leaf(
+) -> Parser.Machine.Prepared<Input, Int, ParenError> {
+    Parser.Machine.recursive { builder, selfRef in
+        let empty = Parser.Machine.pure(0, in: &builder)
+        let open = Parser.Machine.leaf(
             OpenParen(),
             mapError: { _ in ParenError.openParen },
             in: &builder
         )
-        let close = Machine.Parser.leaf(
+        let close = Parser.Machine.leaf(
             CloseParen(),
             mapError: { _ in ParenError.closeParen },
             in: &builder
         )
         let inner = selfRef.expression(in: &builder)
 
-        let recursive = Machine.Parser.sequence(
+        let recursive = Parser.Machine.sequence(
             open,
             inner,
             combine: { (_: Void, depth: Int) in depth },
             in: &builder
         )
-        let withClose = Machine.Parser.sequence(
+        let withClose = Parser.Machine.sequence(
             recursive,
             close,
             combine: { (depth: Int, _: Void) in depth + 1 },
             in: &builder
         )
 
-        return Machine.Parser.choice(withClose, empty, in: &builder)
+        return Parser.Machine.choice(withClose, empty, in: &builder)
     }
     .limited(depth: maxDepth) { ParenError.depthExceeded(limit: $0) }
 }
@@ -89,7 +87,7 @@ extension OpenBracket {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: "<") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -101,7 +99,7 @@ extension CloseBracket {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: ">") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -113,10 +111,10 @@ extension SlashClose {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: "/") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
         guard input.first == UInt8(ascii: ">") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
@@ -132,15 +130,15 @@ extension ParseOpen {
     func parse(_ input: inout Input) throws(Error) -> StartTagOutput {
         guard input.first == UInt8(ascii: "<") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
         guard input.first == UInt8(ascii: "/") else {
             return StartTagOutput(isEmpty: false)
         }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
         guard input.first == UInt8(ascii: ">") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
         return StartTagOutput(isEmpty: true)
     }
 }
@@ -153,11 +151,11 @@ extension ParseClose {
     func parse(_ input: inout Input) throws(Error) {
         guard input.first == UInt8(ascii: ">") else { throw .expected }
 
-        input = input[input.index(after: input.startIndex)..<input.endIndex]
+        input.advance()
     }
 }
 
-extension `Machine.Parser Tests`.Test {
+extension `Parser.Machine Tests`.Test {
     @Suite struct Recursive {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}
@@ -166,7 +164,7 @@ extension `Machine.Parser Tests`.Test {
     }
 }
 
-extension `Machine.Parser Tests`.Test.Recursive.Unit {
+extension `Parser.Machine Tests`.Test.Recursive.Unit {
     @Test
     func `balanced parentheses parses three levels`() throws {
         let parser = balancedParenParser(maxDepth: 1000)
@@ -193,9 +191,9 @@ extension `Machine.Parser Tests`.Test.Recursive.Unit {
 
     @Test
     func `build creates non-recursive parser`() throws {
-        let parser: Machine.Parser.Prepared<Input, UInt8, Fixture.Byte.Error> =
-            Machine.Parser.build { builder in
-                Machine.Parser.leaf(Fixture.Byte(), in: &builder)
+        let parser: Parser.Machine.Prepared<Input, UInt8, Fixture.Byte.Error> =
+            Parser.Machine.build { builder in
+                Parser.Machine.leaf(Fixture.Byte(), in: &builder)
             }
 
         var input = Input([42])
@@ -204,7 +202,7 @@ extension `Machine.Parser Tests`.Test.Recursive.Unit {
     }
 }
 
-extension `Machine.Parser Tests`.Test.Recursive.Integration {
+extension `Parser.Machine Tests`.Test.Recursive.Integration {
     @Test
     func `deep nesting 2000 levels without stack overflow`() throws {
         let parser = balancedParenParser(maxDepth: 10000)
@@ -235,19 +233,19 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
 
     @Test
     func `deep nesting with complex types 1000 levels`() throws {
-        let parser: Machine.Parser.Prepared<Input, XMLElement, ParenError> =
-            Machine.Parser.recursive { builder, selfRef in
-                let open = Machine.Parser.leaf(
+        let parser: Parser.Machine.Prepared<Input, XMLElement, ParenError> =
+            Parser.Machine.recursive { builder, selfRef in
+                let open = Parser.Machine.leaf(
                     OpenBracket(),
                     mapError: { _ in ParenError.openParen },
                     in: &builder
                 )
-                let close = Machine.Parser.leaf(
+                let close = Parser.Machine.leaf(
                     CloseBracket(),
                     mapError: { _ in ParenError.closeParen },
                     in: &builder
                 )
-                let slashClose = Machine.Parser.leaf(
+                let slashClose = Parser.Machine.leaf(
                     SlashClose(),
                     mapError: { _ in ParenError.closeParen },
                     in: &builder
@@ -256,15 +254,15 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
                 let elementContent = selfRef.expression(in: &builder)
                     .map({ XMLContent.element($0) }, in: &builder)
 
-                let content = Machine.Parser.many(elementContent, in: &builder)
+                let content = Parser.Machine.many(elementContent, in: &builder)
 
-                let openWithContent = Machine.Parser.sequence(
+                let openWithContent = Parser.Machine.sequence(
                     open,
                     content,
                     combine: { (_: Void, c: [XMLContent]) in c },
                     in: &builder
                 )
-                let nonEmpty = Machine.Parser.sequence(
+                let nonEmpty = Parser.Machine.sequence(
                     openWithContent,
                     close,
                     combine: { (contents: [XMLContent], _: Void) in
@@ -273,7 +271,7 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
                     in: &builder
                 )
 
-                let emptyElement = Machine.Parser.sequence(
+                let emptyElement = Parser.Machine.sequence(
                     open,
                     slashClose,
                     combine: { (_: Void, _: Void) in
@@ -282,7 +280,7 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
                     in: &builder
                 )
 
-                return Machine.Parser.choice(nonEmpty, emptyElement, in: &builder)
+                return Parser.Machine.choice(nonEmpty, emptyElement, in: &builder)
             }
             .limited(depth: 2000) { ParenError.depthExceeded(limit: $0) }
 
@@ -300,14 +298,14 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
 
     @Test
     func `deep nesting with throwing map disambiguation 50 levels`() throws {
-        let parser: Machine.Parser.Prepared<Input, XMLElement, ParenError> =
-            Machine.Parser.recursive { builder, selfRef in
-                let startTag = Machine.Parser.leaf(
+        let parser: Parser.Machine.Prepared<Input, XMLElement, ParenError> =
+            Parser.Machine.recursive { builder, selfRef in
+                let startTag = Parser.Machine.leaf(
                     ParseOpen(),
                     mapError: { _ in ParenError.openParen },
                     in: &builder
                 )
-                let endTag = Machine.Parser.leaf(
+                let endTag = Parser.Machine.leaf(
                     ParseClose(),
                     mapError: { _ in ParenError.closeParen },
                     in: &builder
@@ -332,15 +330,15 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
                 let elementContent = selfRef.expression(in: &builder)
                     .map({ XMLContent.element($0) }, in: &builder)
 
-                let content = Machine.Parser.many(elementContent, in: &builder)
+                let content = Parser.Machine.many(elementContent, in: &builder)
 
-                let withContent = Machine.Parser.sequence(
+                let withContent = Parser.Machine.sequence(
                     openTag,
                     content,
                     combine: { (_: StartTagOutput, c: [XMLContent]) in c },
                     in: &builder
                 )
-                let nonEmptyElement = Machine.Parser.sequence(
+                let nonEmptyElement = Parser.Machine.sequence(
                     withContent,
                     endTag,
                     combine: { (contents: [XMLContent], _: Void) in
@@ -349,7 +347,7 @@ extension `Machine.Parser Tests`.Test.Recursive.Integration {
                     in: &builder
                 )
 
-                return Machine.Parser.choice(emptyElement, nonEmptyElement, in: &builder)
+                return Parser.Machine.choice(emptyElement, nonEmptyElement, in: &builder)
             }
             .limited(depth: 100) { ParenError.depthExceeded(limit: $0) }
 
@@ -373,15 +371,15 @@ private enum DepthError: Swift::Error, Equatable, Sendable {
 
 private func unrecoverableRecursionParser(
     maxDepth: Cardinal
-) -> Machine.Parser.Prepared<Input, Int, DepthError> {
-    Machine.Parser.recursive { builder, selfRef in
-        let open = Machine.Parser.leaf(
+) -> Parser.Machine.Prepared<Input, Int, DepthError> {
+    Parser.Machine.recursive { builder, selfRef in
+        let open = Parser.Machine.leaf(
             OpenParen(),
             mapError: { _ in DepthError.openParen },
             in: &builder
         )
         let inner = selfRef.expression(in: &builder)
-        return Machine.Parser.sequence(
+        return Parser.Machine.sequence(
             open,
             inner,
             combine: { (_: Void, value: Int) in value },
@@ -391,7 +389,7 @@ private func unrecoverableRecursionParser(
     .limited(depth: maxDepth) { DepthError.tooDeep(limit: $0) }
 }
 
-extension `Machine.Parser Tests`.Test.Recursive.`Edge Case` {
+extension `Parser.Machine Tests`.Test.Recursive.`Edge Case` {
     @Test
     func `exceeding the depth limit with no recovery throws the configured typed failure`() throws {
         let parser = unrecoverableRecursionParser(maxDepth: 4)

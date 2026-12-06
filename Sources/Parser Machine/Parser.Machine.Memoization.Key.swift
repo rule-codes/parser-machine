@@ -1,7 +1,7 @@
 import Machine
 import Ordinal
 
-extension Machine.Parser.Memoization {
+extension Parser.Machine.Memoization {
 
     struct Key: Hashable {
         let position: Checkpoint

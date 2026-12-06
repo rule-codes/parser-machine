@@ -5,24 +5,24 @@ public import Machine
 public import Parser
 import Tagged
 
-extension Machine {
+extension Parser {
 
-    public enum Parser {}
+    public enum Machine {}
 }
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     public typealias Program<
         Input: Cursor.`Protocol` & ~Copyable,
         Failure: Swift::Error
     > =
-        Machine::Machine.Program<Leaf<Input, Failure>, Failure, Machine.Capture.Mode.Unchecked>
+        Machine::Machine.Program<Leaf<Input, Failure>, Failure, Machine::Machine.Capture.Mode.Unchecked>
 
     public typealias Node<
         Input: Cursor.`Protocol` & ~Copyable,
         Failure: Swift::Error
     > =
-        Machine::Machine.Node<Leaf<Input, Failure>, Failure, Machine.Capture.Mode.Unchecked>
+        Machine::Machine.Node<Leaf<Input, Failure>, Failure, Machine::Machine.Capture.Mode.Unchecked>
 
     typealias Frame<
         Input: Cursor.`Protocol` & ~Copyable,
@@ -31,13 +31,13 @@ extension Machine.Parser {
     > = Machine::Machine.Frame<
         Node<Input, Failure>.ID,
         Input.Checkpoint,
-        Machine.Capture.Mode.Unchecked,
+        Machine::Machine.Capture.Mode.Unchecked,
         Failure,
         Extra
     >
 }
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     @inlinable
     public static func leaf<Input, Output, Failure, P>(
@@ -53,8 +53,8 @@ extension Machine.Parser {
         Failure: Swift::Error
     {
         let node = Node<Input, Failure>.leaf(
-            Leaf { (input: inout Input) throws(Failure) -> Machine.Value<Machine.Capture.Mode.Unchecked> in
-                Machine.Value<Machine.Capture.Mode.Unchecked>.make(try parser.parse(&input))
+            Leaf { (input: inout Input) throws(Failure) -> Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked> in
+                Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.make(try parser.parse(&input))
             }
         )
         return Expression(node: builder.allocate(node))
@@ -74,9 +74,9 @@ extension Machine.Parser {
         Failure: Swift::Error
     {
         let node = Node<Input, Failure>.leaf(
-            Leaf { (input: inout Input) throws(Failure) -> Machine.Value<Machine.Capture.Mode.Unchecked> in
+            Leaf { (input: inout Input) throws(Failure) -> Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked> in
                 do throws(P.Failure) {
-                    return Machine.Value<Machine.Capture.Mode.Unchecked>.make(try parser.parse(&input))
+                    return Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.make(try parser.parse(&input))
                 } catch {
                     throw mapError(error)
                 }
@@ -93,7 +93,7 @@ extension Machine.Parser {
         Input: Cursor.`Protocol` & ~Copyable,
         Failure: Swift::Error
     {
-        let node = Node<Input, Failure>.pure(Machine.Value<Machine.Capture.Mode.Unchecked>.make(value))
+        let node = Node<Input, Failure>.pure(Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.make(value))
         return Expression(node: builder.allocate(node))
     }
 
@@ -111,7 +111,7 @@ extension Machine.Parser {
         let node = Node<Input, Failure>.sequence(
             a: a.node,
             b: b.node,
-            combine: Machine.Combine.Erased(capture: capture)
+            combine: Machine::Machine.Combine.Erased(capture: capture)
         )
         return Expression(node: builder.allocate(node))
     }
@@ -139,7 +139,7 @@ extension Machine.Parser {
     {
         let node = Node<Input, Failure>.many(
             child: expression.node,
-            finalize: Machine.Finalize.Array(elementType: T.self, store: &builder.captures)
+            finalize: Machine::Machine.Finalize.Array(elementType: T.self, store: &builder.captures)
         )
         return Expression(node: builder.allocate(node))
     }
@@ -156,14 +156,14 @@ extension Machine.Parser {
         let capture = builder.captures.insert(some)
         let node = Node<Input, Failure>.optional(
             child: expression.node,
-            wrapSome: Machine.Transform.Erased(capture: capture),
-            noneValue: Machine.Value<Machine.Capture.Mode.Unchecked>.make(T?.none)
+            wrapSome: Machine::Machine.Transform.Erased(capture: capture),
+            noneValue: Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.make(T?.none)
         )
         return Expression(node: builder.allocate(node))
     }
 }
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     /// Builds a self-referential grammar. The reference is the program's one hole, which the machine
     /// enters as the root.

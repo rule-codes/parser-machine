@@ -1,6 +1,6 @@
 import Machine
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     /// The deepest nesting through references a run enters, and the failure it throws when nothing recovers from
     /// going deeper.

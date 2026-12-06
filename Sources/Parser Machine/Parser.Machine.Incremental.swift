@@ -7,7 +7,7 @@ public import Machine
 internal import Stack
 import Tagged
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     /// A prepared program that remembers the outcome of every node it ran, by position, across calls.
     public struct Incremental<
@@ -31,16 +31,16 @@ extension Machine.Parser {
     }
 }
 
-extension Machine.Parser.Prepared where Input: ~Copyable, Input.Checkpoint: Hashable & Comparable {
+extension Parser.Machine.Prepared where Input: ~Copyable, Input.Checkpoint: Hashable & Comparable {
 
-    public var incremental: Machine.Parser.Incremental<Input, Output, Failure> {
-        Machine.Parser.Incremental(parser: self)
+    public var incremental: Parser.Machine.Incremental<Input, Output, Failure> {
+        Parser.Machine.Incremental(parser: self)
     }
 }
 
-extension Machine.Parser.Incremental where Input: ~Copyable {
+extension Parser.Machine.Incremental where Input: ~Copyable {
 
-    public mutating func invalidate(_ edit: Machine.Parser.Edit<Input.Checkpoint>) {
+    public mutating func invalidate(_ edit: Parser.Machine.Edit<Input.Checkpoint>) {
         memoization.invalidate(edit)
     }
 
@@ -61,7 +61,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
     }
 }
 
-extension Machine.Parser.Incremental where Input: ~Copyable {
+extension Parser.Machine.Incremental where Input: ~Copyable {
 
     public mutating func callAsFunction(_ input: inout Input) throws(Failure) -> Output {
 
@@ -72,20 +72,21 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
         var current = root
 
         let depthEstimate = Swift.min(limit?.depth ?? 10000, 10000) * 4
-        let frameCapacity: Index<Machine.Parser.Frame<Input, Failure, Machine.Parser.Scope<Input.Checkpoint>>>.Count
+        let frameCapacity: Index<Parser.Machine.Frame<Input, Failure, Parser.Machine.Scope<Input.Checkpoint>>>.Count
         do {
-            frameCapacity = try Index<Machine.Parser.Frame<Input, Failure, Machine.Parser.Scope<Input.Checkpoint>>>.Count(depthEstimate)
+            frameCapacity = try Index<Parser.Machine.Frame<Input, Failure, Parser.Machine.Scope<Input.Checkpoint>>>.Count(depthEstimate)
         } catch {
 
             frameCapacity = .zero
         }
-        var frames = Stack<Machine.Parser.Frame<Input, Failure, Machine.Parser.Scope<Input.Checkpoint>>>(minimumCapacity: frameCapacity)
-        var arena = Machine.Value<Machine.Capture.Mode.Unchecked>.Arena.init(capacity: Cardinal(UInt(clamping: depthEstimate * 2)))
+        var frames = Stack<Parser.Machine.Frame<Input, Failure, Parser.Machine.Scope<Input.Checkpoint>>>(minimumCapacity: frameCapacity)
+        var arena = Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.Arena(capacity: Cardinal(UInt(clamping: depthEstimate * 2)))
 
         var depth = 0
-        var pending: Machine.Value<Machine.Capture.Mode.Unchecked>.Handle? = nil
+        var pending: Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.Handle? = nil
         var reach = input.checkpoint
         var enclosing: [Input.Checkpoint] = []
+        enclosing.reserveCapacity(depthEstimate)
 
         func observe(_ position: Input.Checkpoint) {
             reach = max(reach, position)
@@ -100,12 +101,12 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
         /// Unwinds to the nearest recovery point, storing `failure`, when there is one, for every node it leaves.
         func recover(
             storing failure: Failure?,
-            frames: inout Stack<Machine.Parser.Frame<Input, Failure, Machine.Parser.Scope<Input.Checkpoint>>>,
-            arena: inout Machine.Value<Machine.Capture.Mode.Unchecked>.Arena,
+            frames: inout Stack<Parser.Machine.Frame<Input, Failure, Parser.Machine.Scope<Input.Checkpoint>>>,
+            arena: inout Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>.Arena,
             input: inout Input,
             depth: inout Int,
-            memoization: inout Machine.Parser.Memoization<Input.Checkpoint, Failure>
-        ) -> Machine.Parser.Recovery {
+            memoization: inout Parser.Machine.Memoization<Input.Checkpoint, Failure>
+        ) -> Parser.Machine.Recovery {
             while let frame = frames.pop() {
                 switch consume frame {
                 case .oneOf(let alternatives, let index, let savedCheckpoint):
@@ -118,12 +119,12 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                                 savedCheckpoint: savedCheckpoint
                             )
                         )
-                        return .continue(alternatives[index].retag(Machine.Parser.Recovery.self))
+                        return .continue(alternatives[index].retag(Parser.Machine.Recovery.self))
                     }
 
                 case .many(_, let savedCheckpoint, let resultHandles, let finalize):
                     input.seek(to: savedCheckpoint)
-                    var results: [Machine.Value<Machine.Capture.Mode.Unchecked>] = []
+                    var results: [Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>] = []
                     results.reserveCapacity(resultHandles.count)
                     for handle in resultHandles {
                         results.append(arena.release(handle))
@@ -184,7 +185,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                             memoization: &memoization
                         ) {
                         case .continue(let recovered):
-                            current = recovered.retag(Machine.Parser.Node<Input, Failure>.self)
+                            current = recovered.retag(Parser.Machine.Node<Input, Failure>.self)
 
                         case .ready(let recoveredHandle):
                             pending = recoveredHandle
@@ -196,7 +197,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
 
                 case .flatMap(let next):
                     let erasedID = next.next(using: program.captures, value)
-                    current = erasedID.retag(Machine.Parser.Node<Input, Failure>.self)
+                    current = erasedID.retag(Parser.Machine.Node<Input, Failure>.self)
 
                 case .sequence(.second(let b, let combine)):
                     let firstHandle = arena.allocate(value)
@@ -217,7 +218,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                     let checkpoint = input.checkpoint
                     if checkpoint == priorCheckpoint {
 
-                        var results: [Machine.Value<Machine.Capture.Mode.Unchecked>] = []
+                        var results: [Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>] = []
                         results.reserveCapacity(resultHandles.count)
                         for resultHandle in resultHandles {
                             results.append(arena.release(resultHandle))
@@ -267,7 +268,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                 case .extra(let scope):
 
                     observe(input.checkpoint)
-                    let outcome = Machine.Parser.Outcome<Input.Checkpoint, Failure>.success(
+                    let outcome = Parser.Machine.Outcome<Input.Checkpoint, Failure>.success(
                         output: value,
                         end: input.checkpoint,
                         reach: close()
@@ -299,7 +300,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                         memoization: &memoization
                     ) {
                     case .continue(let recovered):
-                        current = recovered.retag(Machine.Parser.Node<Input, Failure>.self)
+                        current = recovered.retag(Parser.Machine.Node<Input, Failure>.self)
                         continue
 
                     case .ready(let handle):
@@ -312,7 +313,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                 }
             }
 
-            frames.push(.extra(Machine.Parser.Scope(node: current.underlying, start: input.checkpoint)))
+            frames.push(.extra(Parser.Machine.Scope(node: current.underlying, start: input.checkpoint)))
             enclosing.append(reach)
             reach = input.checkpoint
 
@@ -335,7 +336,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                         memoization: &memoization
                     ) {
                     case .continue(let recovered):
-                        current = recovered.retag(Machine.Parser.Node<Input, Failure>.self)
+                        current = recovered.retag(Parser.Machine.Node<Input, Failure>.self)
 
                     case .ready(let handle):
                         pending = handle
@@ -414,7 +415,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                 current = child
 
             case .ref, .hole:
-                let target: Machine.Parser.Node<Input, Failure>.ID = if case .ref(let id) = node { id } else { root }
+                let target: Parser.Machine.Node<Input, Failure>.ID = if case .ref(let id) = node { id } else { root }
                 if let limit, depth >= limit.depth {
                     switch recover(
                         storing: nil,
@@ -425,7 +426,7 @@ extension Machine.Parser.Incremental where Input: ~Copyable {
                         memoization: &memoization
                     ) {
                     case .continue(let recovered):
-                        current = recovered.retag(Machine.Parser.Node<Input, Failure>.self)
+                        current = recovered.retag(Parser.Machine.Node<Input, Failure>.self)
 
                     case .ready(let handle):
                         pending = handle

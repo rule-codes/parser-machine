@@ -2,7 +2,7 @@ package import Cardinal
 package import Machine
 package import Ordinal
 
-extension Machine.Parser {
+extension Parser.Machine {
 
     /// The outcomes of a memoizing run, by position and node.
     package struct Memoization<Checkpoint: Hashable, Failure: Swift::Error> {
@@ -18,16 +18,16 @@ extension Machine.Parser {
     }
 }
 
-extension Machine.Parser.Memoization {
+extension Parser.Machine.Memoization {
     package func lookup(
         at position: Checkpoint,
         node: Ordinal
-    ) -> Machine.Parser.Outcome<Checkpoint, Failure>? {
+    ) -> Parser.Machine.Outcome<Checkpoint, Failure>? {
         storage[Key(position: position, node: node)]
     }
 
     package mutating func store(
-        _ outcome: Machine.Parser.Outcome<Checkpoint, Failure>,
+        _ outcome: Parser.Machine.Outcome<Checkpoint, Failure>,
         at position: Checkpoint,
         node: Ordinal
     ) {
@@ -35,7 +35,7 @@ extension Machine.Parser.Memoization {
     }
 }
 
-extension Machine.Parser.Memoization {
+extension Parser.Machine.Memoization {
     package var count: Int {
         storage.count
     }
@@ -49,9 +49,9 @@ extension Machine.Parser.Memoization {
     }
 }
 
-extension Machine.Parser.Memoization where Checkpoint: Comparable {
+extension Parser.Machine.Memoization where Checkpoint: Comparable {
 
-    package mutating func invalidate(_ edit: Machine.Parser.Edit<Checkpoint>) {
+    package mutating func invalidate(_ edit: Parser.Machine.Edit<Checkpoint>) {
         invalidate(from: edit.start)
     }
 
