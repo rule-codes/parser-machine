@@ -58,6 +58,8 @@ let package = Package(
                 .product(name: "Checkpoint", package: "checkpoint"),
                 .product(name: "Iterator", package: "iterator"),
                 .product(name: "Cursor", package: "cursor"),
+                .product(name: "Parser", package: "parser"),
+                .product(name: "Machine", package: "machine"),
             ]
         ),
     ],
