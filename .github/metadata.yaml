@@ -1,8 +1,0 @@
-description: "Defunctionalized parser execution on an explicit frame stack for stack-safe deep recursion in Swift."
-topics:
-  - molecules
-  - parser
-homepage: "https://rule.codes"
-readme:
-  family: E
-class: atom
