@@ -2,7 +2,6 @@ import Cursor
 import Ordinal
 import Parser
 
-/// The bytes a test parses, read from `position` on.
 struct Input: Cursor.`Protocol`, Hashable, Sendable {
     let bytes: [UInt8]
     var position: Int
@@ -43,15 +42,12 @@ extension Input {
     }
 }
 
-/// Test parsers over bytes.
 enum Fixture {}
 
 extension Fixture {
 
-    /// Any one byte.
     struct Byte: Parsing, Sendable {}
 
-    /// One byte that equals `expected`.
     struct Match: Parsing, Sendable {
         let expected: UInt8
     }

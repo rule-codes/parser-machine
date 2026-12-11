@@ -2,8 +2,7 @@ public import Parser
 
 extension Parser.Machine {
 
-    /// A change to the input: the text in `replaced` was replaced by text that now ends at `end`.
-    public struct Edit<Checkpoint: Comparable> {
+    @frozen public struct Edit<Checkpoint: Comparable> {
 
         public let replaced: Range<Checkpoint>
 
@@ -21,7 +20,6 @@ extension Parser.Machine.Edit: Sendable where Checkpoint: Sendable {}
 
 extension Parser.Machine.Edit {
 
-    /// Where the edit begins, in the input before and after it.
     @inlinable
     public var start: Checkpoint {
         replaced.lowerBound

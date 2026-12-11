@@ -5,6 +5,7 @@ public import Machine
 
 extension Parser.Machine {
 
+    @frozen
     public struct Builder<
         Input: Cursor.`Protocol` & ~Copyable,
         Failure: Swift::Error

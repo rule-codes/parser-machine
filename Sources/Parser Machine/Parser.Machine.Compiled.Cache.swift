@@ -2,6 +2,7 @@ import Machine
 
 extension Parser.Machine.Compiled where P: ~Copyable {
 
+    @usableFromInline
     final class Cache {
         var state: State
 

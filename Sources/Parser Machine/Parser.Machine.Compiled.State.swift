@@ -2,7 +2,6 @@ import Machine
 
 extension Parser.Machine.Compiled where P: ~Copyable {
 
-    /// The source parser until its first use, the program it compiled to after.
     enum State: ~Copyable {
         case source(P)
         case prepared(Parser.Machine.Prepared<P.Input, P.Output, P.Failure>)

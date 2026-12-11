@@ -2,7 +2,6 @@ package import Machine
 
 extension Parser.Machine {
 
-    /// What running one node from one position gave, and the furthest position the run read to decide it.
     package enum Outcome<Checkpoint, Failure: Swift::Error> {
 
         case success(output: Machine::Machine.Value<Machine::Machine.Capture.Mode.Unchecked>, end: Checkpoint, reach: Checkpoint)

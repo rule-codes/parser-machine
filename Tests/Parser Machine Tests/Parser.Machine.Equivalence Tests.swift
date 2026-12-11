@@ -4,8 +4,6 @@ import Parser_Machine
 import Testing
 
 extension `Parser.Machine Tests` {
-    /// The machine gives what the source parser gives: `Unit` runs both directly, `Edge Case` nests deeper than the
-    /// native stack would allow, `Integration` reuses a compiled program.
     @Suite struct Equivalence {
         @Suite struct Unit {}
         @Suite struct `Edge Case` {}

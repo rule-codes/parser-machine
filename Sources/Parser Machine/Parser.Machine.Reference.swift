@@ -6,6 +6,7 @@ public import Parser
 
 extension Parser.Machine {
 
+    @frozen
     public struct Reference<
         Input: Cursor.`Protocol` & ~Copyable,
         Failure: Swift::Error,

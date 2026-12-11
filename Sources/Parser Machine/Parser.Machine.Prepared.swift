@@ -10,7 +10,7 @@ import Tagged
 
 extension Parser.Machine {
 
-    /// A compiled program and the node it starts at, ready to run.
+    @frozen
     public struct Prepared<
         Input: Cursor.`Protocol` & ~Copyable,
         Output,
@@ -55,8 +55,6 @@ extension Parser.Machine.Prepared {
 
 extension Parser.Machine.Prepared where Input: ~Copyable {
 
-    /// The same program, failing with `failure(depth)` when it would enter more than `depth` nested references and
-    /// no enclosing choice, `many` or `optional` recovers.
     public func limited(
         depth: Cardinal,
         failure: @escaping (Cardinal) -> Failure

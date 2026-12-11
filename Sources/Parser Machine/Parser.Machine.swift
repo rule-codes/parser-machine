@@ -7,7 +7,7 @@ import Tagged
 
 extension Parser {
 
-    public enum Machine {}
+    @frozen public enum Machine {}
 }
 
 extension Parser.Machine {
@@ -165,8 +165,6 @@ extension Parser.Machine {
 
 extension Parser.Machine {
 
-    /// Builds a self-referential grammar. The reference is the program's one hole, which the machine
-    /// enters as the root.
     public static func recursive<Input, Output, Failure>(
         _ build: (
             inout Builder<Input, Failure>,

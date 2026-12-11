@@ -4,7 +4,7 @@ package import Ordinal
 
 extension Parser.Machine {
 
-    /// The outcomes of a memoizing run, by position and node.
+    @usableFromInline
     package struct Memoization<Checkpoint: Hashable, Failure: Swift::Error> {
         var storage: [Key: Outcome<Checkpoint, Failure>]
 

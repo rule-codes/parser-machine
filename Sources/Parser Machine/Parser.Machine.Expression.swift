@@ -5,6 +5,7 @@ public import Machine
 
 extension Parser.Machine {
 
+    @frozen
     public struct Expression<
         Input: Cursor.`Protocol` & ~Copyable,
         Failure: Swift::Error,
@@ -33,7 +34,6 @@ extension Parser.Machine.Expression {
         return Parser.Machine.Expression(node: builder.allocate(node))
     }
 
-    /// A transform that throws fails the expression, recovered exactly like a leaf's failure.
     public func map<T>(
         throwing transform: @escaping (Output) throws(Failure) -> T,
         in builder: inout Parser.Machine.Builder<Input, Failure>

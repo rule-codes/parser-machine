@@ -9,7 +9,7 @@ import Tagged
 
 extension Parser.Machine {
 
-    /// A prepared program that remembers the outcome of every node it ran, by position, across calls.
+    @frozen
     public struct Incremental<
         Input: Cursor.`Protocol` & ~Copyable,
         Output,
@@ -98,7 +98,6 @@ extension Parser.Machine.Incremental where Input: ~Copyable {
             return scopeReach
         }
 
-        /// Unwinds to the nearest recovery point, storing `failure`, when there is one, for every node it leaves.
         func recover(
             storing failure: Failure?,
             frames: inout Stack<Parser.Machine.Frame<Input, Failure, Parser.Machine.Scope<Input.Checkpoint>>>,

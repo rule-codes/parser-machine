@@ -5,7 +5,7 @@ public import Parser
 
 extension Parser.Machine {
 
-    /// A `Parsing` value compiled into the machine on its first use; every copy shares the program.
+    @frozen
     public struct Compiled<
         P: Parser::Parsing<P.Input, P.Output, P.Failure> & ~Copyable
     >: Copyable

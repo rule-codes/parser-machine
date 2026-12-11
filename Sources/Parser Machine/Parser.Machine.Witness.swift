@@ -5,8 +5,7 @@ public import Parser
 
 extension Parser.Machine {
 
-    /// How a `Parsing` value is compiled into the machine's nodes.
-    public struct Witness<P: Parser::Parsing & ~Copyable>
+    @frozen public struct Witness<P: Parser::Parsing & ~Copyable>
     where
         P.Input: Cursor.`Protocol`,
         P.Failure: Swift::Error
@@ -41,7 +40,6 @@ extension Parser.Machine.Witness where P: ~Copyable {
         _compile(parser, &builder)
     }
 
-    /// Compiles the whole parser into one leaf.
     @inlinable
     public static var leaf: Self {
         Self { parser, builder in
